@@ -539,6 +539,18 @@
                 return result;
             }
 
+            // v3.4.0 — La RCU si nomina solo con cronicita' COLICA. Prima il requisito valeva sul
+            // caso intero: colon con sola attivita' + atrofia villosa ileale usciva "Colite cronica
+            // attiva, compatibile con RCU" (alta), con una "cronicita'" che stava nell'ileo.
+            const hasColonicChronicity = st.specimens.some(s => s.siteType !== 'ileum' && hasChronicityFindings(s));
+            if (!hasColonicChronicity) {
+                result.primary = 'Non orientativo per RCU'; result.level = 'suggestivo';
+                result.headline = 'Flogosi colica attiva senza alterazioni di cronicità, alterazioni croniche ileali: quadro non orientativo per rettocolite ulcerosa';
+                result.description = 'Le alterazioni istologiche di cronicità sono limitate all’ileo; nel colon si osservano solo reperti di attività.';
+                result.epistemicNote = 'La rettocolite ulcerosa richiede alterazioni croniche coliche. Alterazioni croniche ileali con colon privo di cronicità orientano piuttosto verso un processo ileale (inclusa la malattia di Crohn) con flogosi colica acuta concomitante: correlazione clinico-endoscopica e radiologica INDISPENSABILE.';
+                return result;
+            }
+
             const activeSites = st.specimens.filter(s => s.siteType !== 'ileum' && (
                 s.findings.neutrofili_epitelio !== 'assente' || s.findings.distorsione_architettura === 'presente' || s.findings.plasmacellule_basale === 'presente'
             )).map(s => s.site);

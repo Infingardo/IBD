@@ -156,6 +156,16 @@ section('cronicita: senza criteri di cronicita non si nomina una IBD (v3.4.0)');
   const conCron = interpret(st(['trasverso','sigma','retto'].map(x => col(x, Object.assign({ plasmacellule_basale:'presente' }, acute)))));
   check('con plasmocitosi basale → RCU nominata', /ulcerosa/i.test(conCron.headline), conCron.headline);
 
+  // RCU solo con cronicita' COLICA
+  const soloIleoCronico = interpret(st([ile({ atrofia_villi:'lieve' }),
+    ...['retto','sigma','discendente'].map(x => col(x, acute))]));
+  check('colon solo attivo + cronicita ileale → non nomina la RCU', !/ulcerosa/i.test(soloIleoCronico.headline) || /non orientativo/i.test(soloIleoCronico.headline), soloIleoCronico.headline);
+  check('colon solo attivo + cronicita ileale → non "colite cronica"', !/^Colite cronica/.test(soloIleoCronico.headline), soloIleoCronico.headline);
+  check('non arriva ad "alta"', soloIleoCronico.level !== 'alta', soloIleoCronico.level);
+  const conCronColica = interpret(st([ile({ atrofia_villi:'lieve' }),
+    ...['retto','sigma','discendente'].map(x => col(x, Object.assign({ distorsione_architettura:'presente' }, acute)))]));
+  check('con cronicita colica → RCU nominata', /quadro.*compatibile con .*ulcerosa/i.test(conCronColica.headline), conCronColica.headline);
+
   check('infiltrato cronico LP moderato = criterio di cronicita', E.hasChronicityFindings(col('sigma', { infiltrato_cronico_lp:'moderata' })));
   check('infiltrato cronico LP lieve ≠ criterio di cronicita', !E.hasChronicityFindings(col('sigma', { infiltrato_cronico_lp:'lieve' })));
   check('Paneth nel cieco ≠ criterio di cronicita', !E.hasChronicityFindings(col('cieco', { metaplasia_paneth:'presente' })));
