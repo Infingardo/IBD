@@ -37,7 +37,7 @@ Motivo: [Campioni ileali presenti / Granulomi / Pattern Crohn]
 | Score | Interpretazione | Rischio Recidiva 1 anno* |
 |-------|-----------------|--------------------------|
 | **0** 🟢 | Remissione istologica completa | <15% |
-| **1** 🔵 | Remissione con alterazioni croniche | ~20% |
+| **1** 🔵 | Infiltrato cronico senza attività acuta | ~20% |
 | **2** 🟡 | Attività lieve | 30-40% |
 | **3** 🟠 | Attività moderata | 45-55% |
 | **4** 🔴 | Attività severa con ulcerazione | >60% |
@@ -57,7 +57,7 @@ Nancy si calcola **automaticamente** dai reperti colon:
 | **Ulcerazioni** | Campo "ulcerazione" → Se presente → Nancy 4 |
 | **Neutrofili** | Worst case: neutrofili_epitelio, ascessi_criptici |
 | **Ascessi criptici** | Campo dedicato |
-| **Alterazioni croniche** | distorsione_architettura OR plasmacellule_basale |
+| **Infiltrato cronico LP** | Campo "infiltrato_cronico_lp": moderata/marcata → grado 1; assente/lieve → grado 0 (v3.4.0). Casi salvati senza il campo: proxy distorsione_architettura OR plasmacellule_basale, segnalato |
 
 ### Algoritmo
 
@@ -65,7 +65,8 @@ Nancy si calcola **automaticamente** dai reperti colon:
 SE (ulcerazioni presenti) → Nancy 4
 ALTRIMENTI SE (neutrofili moderati/severi OR ascessi) → Nancy 3
 ALTRIMENTI SE (neutrofili lievi) → Nancy 2
-ALTRIMENTI SE (alterazioni croniche) → Nancy 1
+ALTRIMENTI SE (infiltrato cronico LP moderato/marcato) → Nancy 1
+  (la distorsione architetturale NON è un item del Nancy)
 ALTRIMENTI → Nancy 0
 ```
 

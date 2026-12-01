@@ -105,12 +105,70 @@ section('Crohn: senza granulomi non si arriva ad "alta"');
 
 section('IBDU dalla contraddizione, non dalla vicinanza fra percentuali');
 {
-  const contr = interpret(st([col('sigma', { granulomi_epitelioidi:'presente' }), col('retto', UC())]));
-  eq('granulomi + cronicita RCU → IBDU', contr.primary, 'IBDU');
-  check('motivata dalla contraddizione', /contraddittorio/i.test(contr.description), contr.description);
+  // v3.4.0 — granulomi + distorsione/plasmocitosi basale NON e' contraddizione: e' il Crohn.
+  const crohnCol = interpret(st([col('sigma', { granulomi_epitelioidi:'presente' }), col('retto', UC())]));
+  eq('granulomi + cronicita (orientamento Crohn) → Crohn, non IBDU', crohnCol.primary, 'Malattia di Crohn');
+  const crohnClassico = interpret(st([
+    ile({ granulomi_epitelioidi:'presente', erosioni_ulcerazioni:'presente', neutrofili_lamina_propria:'moderata', atrofia_villi:'moderata' }),
+    col('ascendente', { granulomi_epitelioidi:'presente', distorsione_architettura:'presente', plasmacellule_basale:'presente', neutrofili_epitelio:'moderata' }),
+    col('sigma', {}), col('retto', {})]));
+  eq('Crohn ileocolico con granulomi e cronicita → alta', crohnClassico.level, 'alta');
+  check('nessuna nota contraddittoria sul Crohn classico',
+    E.detectContradictoryPatterns(st([col('sigma', { granulomi_epitelioidi:'presente' }), col('retto', UC())]),
+      E.calculateScoring(st([col('sigma', { granulomi_epitelioidi:'presente' }), col('retto', UC())]))).every(n => n.type !== 'CONTRADDITTORIO'));
 
-  const skip = interpret(st([col('retto', {}), col('sigma', UC()), col('discendente', {}), col('trasverso', UC())]));
-  eq('skip lesions + cronicita RCU → IBDU', skip.primary, 'IBDU');
+  // contraddizione vera: orientamento RCU con granulomi epitelioidi veri
+  const ucGran = st(['retto','sigma','discendente'].map(x => col(x, UC())).concat([col('trasverso', { granulomi_epitelioidi:'presente' })]));
+  const rUcGran = interpret(ucGran);
+  eq('orientamento RCU + granulomi veri → IBDU', rUcGran.primary, 'IBDU');
+  check('motivata dalla contraddizione', /contraddittorio/i.test(rUcGran.description), rUcGran.description);
+  check('nota contraddittoria RCU/Crohn', E.detectContradictoryPatterns(ucGran, E.calculateScoring(ucGran)).some(n => n.type === 'CONTRADDITTORIO'));
+
+  const skipSpecs = [col('retto', UC()), col('sigma', UC()), col('discendente', {}), col('trasverso', UC())];
+  const skip = interpret(st(skipSpecs));
+  eq('skip lesions + orientamento RCU, non trattato → IBDU', skip.primary, 'IBDU');
+  const skipTer = interpret(st(skipSpecs, { ibdNota: { enabled:false, diagnosiIniziale:null, diagnosiAttuale:null, therapyOngoing:true } }));
+  check('skip lesions in terapia → non IBDU (RCU trattata puo essere discontinua)', skipTer.primary !== 'IBDU', skipTer.primary);
+
+  const rectSpared = [col('retto', {}), col('sigma', UC()), col('discendente', UC())];
+  eq('retto risparmiato + orientamento RCU, non trattato → IBDU', interpret(st(rectSpared)).primary, 'IBDU');
+  check('retto risparmiato in terapia → non IBDU',
+    interpret(st(rectSpared, { ibdNota: { enabled:false, diagnosiIniziale:null, diagnosiAttuale:null, therapyOngoing:true } })).primary !== 'IBDU');
+}
+
+section('cronicita: senza criteri di cronicita non si nomina una IBD (v3.4.0)');
+{
+  const acute = { neutrofili_epitelio:'marcata', ascessi_criptici:'presente', neutrofili_lamina_propria:'moderata' };
+  const r = interpret(st(['trasverso','sigma','retto'].map(x => col(x, acute))));
+  eq('colite acuta 3 sedi → nessuna IBD nominata', r.level, 'insufficiente');
+  check('non nomina la RCU', !/ulcerosa/i.test(r.headline), r.headline);
+  check('non scrive "cronica"', !/cronica attiva/i.test(r.headline), r.headline);
+  check('DD con colite infettiva', /infettiva/i.test(r.epistemicNote || ''), r.epistemicNote);
+
+  const ileoAcuto = interpret(st([ile({ erosioni_ulcerazioni:'presente', neutrofili_lamina_propria:'marcata', iperplasia_linfoide:'presente' })]));
+  check('ileite attiva senza cronicita → non Crohn', !/Crohn/.test(ileoAcuto.headline), ileoAcuto.headline);
+
+  const granNoChron = interpret(st([col('sigma', { granulomi_epitelioidi:'presente', neutrofili_epitelio:'moderata' }),
+    col('retto', { granulomi_epitelioidi:'presente', ascessi_criptici:'presente' })]));
+  eq('granulomi veri senza cronicita → Crohn al massimo suggestivo', granNoChron.level, 'suggestivo');
+
+  // basta un criterio di cronicita' per riaprire l'orientamento IBD
+  const conCron = interpret(st(['trasverso','sigma','retto'].map(x => col(x, Object.assign({ plasmacellule_basale:'presente' }, acute)))));
+  check('con plasmocitosi basale → RCU nominata', /ulcerosa/i.test(conCron.headline), conCron.headline);
+
+  check('infiltrato cronico LP moderato = criterio di cronicita', E.hasChronicityFindings(col('sigma', { infiltrato_cronico_lp:'moderata' })));
+  check('infiltrato cronico LP lieve ≠ criterio di cronicita', !E.hasChronicityFindings(col('sigma', { infiltrato_cronico_lp:'lieve' })));
+  check('Paneth nel cieco ≠ criterio di cronicita', !E.hasChronicityFindings(col('cieco', { metaplasia_paneth:'presente' })));
+  check('Paneth nel sigma = criterio di cronicita', E.hasChronicityFindings(col('sigma', { metaplasia_paneth:'presente' })));
+}
+
+section('Paneth nel colon destro: fisiologiche ovunque nel motore (v3.4.0)');
+{
+  eq('Paneth nel cieco → nessun punto RCU', E.calculateScoring(st([col('cieco', { metaplasia_paneth:'presente' })])).rawScores.uc, 0);
+  eq('Paneth nell\'ascendente → non contate come reperto', E.countAbnormalFindings(st([col('ascendente', { metaplasia_paneth:'presente' })])), 0);
+  check('Paneth nel cieco → sede non coinvolta', !E.hasInflammatoryFindings(col('cieco', { metaplasia_paneth:'presente' })));
+  eq('cieco con sole Paneth → mucosa nella norma', interpret(st([col('cieco', { metaplasia_paneth:'presente' }), col('retto', {})])).level, 'normale');
+  eq('Paneth nel sigma → 15 punti RCU', E.calculateScoring(st([col('sigma', { metaplasia_paneth:'presente' })])).rawScores.uc, 15);
 }
 
 section('Nancy Index');
@@ -122,9 +180,19 @@ section('Nancy Index');
   eq('neutrofili epitelio lievi → grado 2', n({ neutrofili_epitelio:'lieve' }).score, 2);
   eq('neutrofili lamina propria moderati → grado 3', n({ neutrofili_lamina_propria:'moderata' }).score, 3);
   eq('neutrofili lamina propria lievi → grado 2', n({ neutrofili_lamina_propria:'lieve' }).score, 2);
-  eq('sola cronicita → grado 1', n({ plasmacellule_basale:'presente' }).score, 1);
-  eq('mucosa muta → grado 0', n({}).score, 0);
-  check('nota metodologica sui proxy', /infiltrato cronico/i.test(n({}).proxyNote || ''));
+  // v3.4.0 — grado 0/1 sull'infiltrato cronico della lamina propria (item del Nancy)
+  eq('infiltrato cronico LP moderato → grado 1', n({ infiltrato_cronico_lp:'moderata' }).score, 1);
+  eq('infiltrato cronico LP marcato → grado 1', n({ infiltrato_cronico_lp:'marcata' }).score, 1);
+  eq('infiltrato cronico LP lieve → grado 0', n({ infiltrato_cronico_lp:'lieve' }).score, 0);
+  eq('sola distorsione, infiltrato cronico assente → grado 0 (distorsione non e item Nancy)',
+    n({ distorsione_architettura:'presente', infiltrato_cronico_lp:'assente' }).score, 0);
+  eq('mucosa muta (campo compilato) → grado 0', n({ infiltrato_cronico_lp:'assente' }).score, 0);
+  eq('campo compilato → nessuna nota proxy', n({ infiltrato_cronico_lp:'assente' }).proxyNote, null);
+  eq('attivita lieve resta grado 2 anche con infiltrato cronico', n({ neutrofili_epitelio:'lieve', infiltrato_cronico_lp:'marcata' }).score, 2);
+  // casi legacy (C() non ha il nuovo campo): resta il proxy, dichiarato
+  eq('legacy: sola cronicita → grado 1 (proxy)', n({ plasmacellule_basale:'presente' }).score, 1);
+  eq('legacy: mucosa muta → grado 0', n({}).score, 0);
+  check('legacy: nota metodologica sui proxy', /infiltrato cronico/i.test(n({}).proxyNote || ''));
   eq('non applicabile senza RCU nota', nancyOf(st([col('retto', { ulcerazione:'presente' })])).applicable, false);
   // vecchio caso salvato, senza il campo neutrofili_lamina_propria
   const legacy = { site:'retto', siteType:'colon', findings: { granulomi_epitelioidi:'assente', neutrofili_epitelio:'assente',
@@ -147,6 +215,30 @@ section('altre coliti e IBD coesistono');
   const pura = interpret(st([col('sigma', {})],
     { altreColiti: Object.assign(st([]).altreColiti, { banda_collagene:'ispessita' }) }));
   eq('collagenosica pura resta senza concomitante', pura.concurrent, null);
+  check('collagenosica pura → architettura conservata', /conservata/.test(pura.description), pura.description);
+
+  // v3.4.0 — con distorsione non si scrive "architettura conservata"
+  const distorta = interpret(st([col('trasverso', { distorsione_architettura:'presente' })],
+    { altreColiti: Object.assign(st([]).altreColiti, { banda_collagene:'ispessita' }) }));
+  check('collagenosica + distorsione → non "conservata"', !/conservata/.test(distorta.description), distorta.description);
+  eq('collagenosica + distorsione → livello suggestivo', distorta.level, 'suggestivo');
+  check('nota: distorsione atipica', /atipica/i.test(distorta.epistemicNote || ''), distorta.epistemicNote);
+  const linfDist = interpret(st([col('trasverso', { distorsione_architettura:'presente' })],
+    { altreColiti: Object.assign(st([]).altreColiti, { iel_aumentati:'aumentati' }) }));
+  check('linfocitica + distorsione → non "conservata"', !/conservata/.test(linfDist.description), linfDist.description);
+
+  const apo = interpret(st([col('sigma', {})], { altreColiti: Object.assign(st([]).altreColiti, { apoptosi_cripte:'presente' }) }));
+  check('apoptosi criptica: DD oltre i FANS', /micofenolato/.test(apo.description) && /GVHD/.test(apo.description), apo.description);
+}
+
+section('displasia secondo SCENIC (v3.4.0)');
+{
+  const d = g => E.generateDysplasiaReport(st([col('sigma', { distorsione_architettura:'presente', displasia:g })])).recommendation;
+  check('HGD: gestione per visibilita della lesione', /visibil/i.test(d('HGD')) && /SCENIC/.test(d('HGD')), d('HGD'));
+  check('HGD: colectomia non come indicazione di default', !/^HGD: Colectomia/.test(d('HGD')), d('HGD'));
+  check('HGD: resezione endoscopica → sorveglianza', /asportata completamente.*sorveglianza/i.test(d('HGD')), d('HGD'));
+  check('LGD: niente intervallo fisso 3-6 mesi', !/3-6 mesi/.test(d('LGD')) && /SCENIC/.test(d('LGD')), d('LGD'));
+  check('IND invariata', /^IND:/.test(d('indefinita')), d('indefinita'));
 }
 
 section('normalita, IHC e assenza di campioni');

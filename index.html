@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IBD Diagnostic Tool v3.3.0</title>
+    <title>IBD Diagnostic Tool v3.4.0</title>
     <script src="./vendor/tailwind.js"></script>
-    <script src="./engine.js?v=3.3.0"></script>
+    <script src="./engine.js?v=3.4.0"></script>
     <style>
         body, body *, h1, h2, h3, h4, h5, h6, p, div, span, td, th, li, button, input, select {
             font-family: Arial, sans-serif !important;
@@ -228,13 +228,13 @@
         <!-- Header -->
         <div class="mb-4 border-b pb-4">
             <h1 class="text-3xl font-bold text-blue-900 mb-2">
-                IBD Diagnostic Tool <span class="text-lg text-gray-600">v3.3.0</span>
+                IBD Diagnostic Tool <span class="text-lg text-gray-600">v3.4.0</span>
             </h1>
             <p class="text-sm text-gray-600">
                 Supporto diagnosi differenziale Malattie Infiammatorie Croniche Intestinali
             </p>
             <p class="text-xs text-gray-500 mt-1">
-                v3.3.0: referto con descrizione microscopica per sede, distribuzione ed estensione dimostrata · v3.2.0: evidenza separata dall’orientamento · Nancy: ascessi criptici e neutrofili LP · motore estratto e testato · v3.1.7: citazione Nancy Index
+                v3.4.0: IBD nominata solo con criteri di cronicità · IBDU da contraddizione RCU/distribuzione tipo Crohn · Nancy con infiltrato cronico LP · displasia secondo SCENIC · v3.3.0: referto con descrizione microscopica per sede, distribuzione ed estensione dimostrata · v3.2.0: evidenza separata dall’orientamento · Nancy: ascessi criptici e neutrofili LP · motore estratto e testato · v3.1.7: citazione Nancy Index
             </p>
         </div>
 
@@ -275,7 +275,7 @@
     </div>
 
     <script>
-        const APP_VERSION = '3.3.0';
+        const APP_VERSION = '3.4.0';
         const STORAGE_KEY = 'ibdAppDataV310';
         const DISCLAIMER_KEY = 'ibdDisclaimerAccepted';
 
@@ -510,12 +510,12 @@
         // v3.2.0 — elenco unico delle voci per tipo di sede. Erano quattro copie letterali
         // (wizard, salvataggio, form di modifica, aggiornamento): aggiungere una voce in una
         // sola di esse la rendeva compilabile e mai salvata.
-        const COLON_FINDING_KEYS = ['granulomi_epitelioidi','neutrofili_epitelio','neutrofili_lamina_propria','ascessi_criptici','plasmacellule_basale','distorsione_architettura','metaplasia_paneth','ulcerazione','fibrosi_sottomucosa','displasia'];
+        const COLON_FINDING_KEYS = ['granulomi_epitelioidi','neutrofili_epitelio','neutrofili_lamina_propria','ascessi_criptici','plasmacellule_basale','infiltrato_cronico_lp','distorsione_architettura','metaplasia_paneth','ulcerazione','fibrosi_sottomucosa','displasia'];
         const ILEUM_FINDING_KEYS = ['granulomi_epitelioidi','neutrofili_lamina_propria','erosioni_ulcerazioni','iperplasia_linfoide','edema_lamina_propria','atrofia_villi','plasmacellule_aumentate','fibrosi_sottomucosa'];
 
         const DEFAULT_COLON_FINDINGS = {
             granulomi_epitelioidi: 'assente', neutrofili_epitelio: 'assente', neutrofili_lamina_propria: 'assente', ascessi_criptici: 'assente',
-            plasmacellule_basale: 'assente', distorsione_architettura: 'assente', metaplasia_paneth: 'assente',
+            plasmacellule_basale: 'assente', infiltrato_cronico_lp: 'assente', distorsione_architettura: 'assente', metaplasia_paneth: 'assente',
             ulcerazione: 'assente', fibrosi_sottomucosa: 'assente', displasia: 'assente'
         };
         const DEFAULT_ILEUM_FINDINGS = {
@@ -526,7 +526,7 @@
 
         const getUCActiveFindings = (nancyGrade) => {
             const base = { ...DEFAULT_COLON_FINDINGS };
-            base.distorsione_architettura = 'presente'; base.plasmacellule_basale = 'presente';
+            base.distorsione_architettura = 'presente'; base.plasmacellule_basale = 'presente'; base.infiltrato_cronico_lp = 'moderata';
             if (nancyGrade >= 2) base.neutrofili_epitelio = 'lieve';
             if (nancyGrade >= 3) { base.neutrofili_epitelio = 'moderata'; base.ascessi_criptici = 'presente'; }
             if (nancyGrade >= 4) { base.neutrofili_epitelio = 'marcata'; base.ulcerazione = 'presente'; }
@@ -535,7 +535,8 @@
 
         const getUCRemissionFindings = () => {
             const base = { ...DEFAULT_COLON_FINDINGS };
-            base.distorsione_architettura = 'presente'; base.plasmacellule_basale = 'presente';
+            // Nancy 1 = infiltrato cronico moderato-marcato senza attivita' acuta
+            base.distorsione_architettura = 'presente'; base.plasmacellule_basale = 'presente'; base.infiltrato_cronico_lp = 'moderata';
             return base;
         };
 
@@ -1049,6 +1050,7 @@
                 neutrofili_lamina_propria: ['assente','lieve','moderata','marcata'],
                 ascessi_criptici: ['assente','presente'],
                 plasmacellule_basale: ['assente','presente'],
+                infiltrato_cronico_lp: ['assente','lieve','moderata','marcata'],
                 distorsione_architettura: ['assente','presente'],
                 metaplasia_paneth: ['assente','presente'],
                 ulcerazione: ['assente','presente'],
@@ -1070,7 +1072,7 @@
                 neutrofili_lamina_propria: 'Neutrofili LP', erosioni_ulcerazioni: 'Erosioni/Ulcerazioni Aftose',
                 iperplasia_linfoide: 'Iperplasia Linfoide', edema_lamina_propria: 'Edema LP',
                 atrofia_villi: 'Atrofia Villi', plasmacellule_aumentate: 'Plasmacellule Aumentate',
-                ascessi_criptici: 'Ascessi Criptici', plasmacellule_basale: 'Plasmacellule Basale',
+                ascessi_criptici: 'Ascessi Criptici', plasmacellule_basale: 'Plasmacellule Basale', infiltrato_cronico_lp: 'Infiltrato Cronico LP',
                 distorsione_architettura: 'Distorsione Architettura', metaplasia_paneth: 'Metaplasia Paneth',
                 ulcerazione: 'Ulcerazione', fibrosi_sottomucosa: 'Fibrosi Sottomucosa', displasia: '⚠️ Displasia'
             };
@@ -1158,7 +1160,7 @@
         const SpecimenList = () => {
             if (specimens.length === 0) return `<div class="text-center py-8 text-gray-500"><p>Nessun campione inserito</p></div>`;
             const getLabel = (key) => {
-                const labels = { granulomi_epitelioidi: 'Granulomi', neutrofili_epitelio: 'Neutrofili (ep)', neutrofili_lamina_propria: 'Neutrofili (LP)', erosioni_ulcerazioni: 'Erosioni', iperplasia_linfoide: 'Iperplasia linf.', edema_lamina_propria: 'Edema LP', atrofia_villi: 'Atrofia villi', plasmacellule_aumentate: 'Plasmacellule', ascessi_criptici: 'Ascessi criptici', plasmacellule_basale: 'Plasmacellule basale', distorsione_architettura: 'Distorsione arch.', metaplasia_paneth: 'Metaplasia Paneth', ulcerazione: 'Ulcerazione', fibrosi_sottomucosa: 'Fibrosi', displasia: '⚠️ DISPLASIA' };
+                const labels = { granulomi_epitelioidi: 'Granulomi', neutrofili_epitelio: 'Neutrofili (ep)', neutrofili_lamina_propria: 'Neutrofili (LP)', erosioni_ulcerazioni: 'Erosioni', iperplasia_linfoide: 'Iperplasia linf.', edema_lamina_propria: 'Edema LP', atrofia_villi: 'Atrofia villi', plasmacellule_aumentate: 'Plasmacellule', ascessi_criptici: 'Ascessi criptici', plasmacellule_basale: 'Plasmacellule basale', infiltrato_cronico_lp: 'Infiltrato cronico LP', distorsione_architettura: 'Distorsione arch.', metaplasia_paneth: 'Metaplasia Paneth', ulcerazione: 'Ulcerazione', fibrosi_sottomucosa: 'Fibrosi', displasia: '⚠️ DISPLASIA' };
                 return labels[key] || key;
             };
             return `<div class="space-y-4">
@@ -1197,8 +1199,8 @@
             if (editingSpecimenIndex === null || !specimens[editingSpecimenIndex]) return '';
             const spec = specimens[editingSpecimenIndex];
             const isIleum = spec.siteType === 'ileum';
-            const findingLabels = { granulomi_epitelioidi: 'Granulomi epitelioidi', neutrofili_epitelio: 'Neutrofili epitelio', neutrofili_lamina_propria: 'Neutrofili LP', ascessi_criptici: 'Ascessi criptici', plasmacellule_basale: 'Plasmacellule basale', distorsione_architettura: 'Distorsione architettura', erosioni_ulcerazioni: 'Erosioni/ulcerazioni', metaplasia_paneth: 'Metaplasia Paneth', ulcerazione: 'Ulcerazione', fibrosi_sottomucosa: 'Fibrosi sottomucosa', displasia: 'Displasia', iperplasia_linfoide: 'Iperplasia linfoide', edema_lamina_propria: 'Edema LP', atrofia_villi: 'Atrofia villi', plasmacellule_aumentate: 'Plasmacellule aumentate' };
-            const findingOptions = { granulomi_epitelioidi: ['assente','presente','sospetti'], neutrofili_epitelio: ['assente','lieve','moderata','marcata'], neutrofili_lamina_propria: ['assente','lieve','moderata','marcata'], ascessi_criptici: ['assente','presente'], plasmacellule_basale: ['assente','presente'], distorsione_architettura: ['assente','presente'], erosioni_ulcerazioni: ['assente','presente'], metaplasia_paneth: ['assente','presente'], ulcerazione: ['assente','presente'], fibrosi_sottomucosa: ['assente','lieve','moderata','marcata'], displasia: ['assente','indefinita','LGD','HGD'], iperplasia_linfoide: ['assente','presente'], edema_lamina_propria: ['assente','presente'], atrofia_villi: ['assente','lieve','moderata','marcata'], plasmacellule_aumentate: ['assente','presente'] };
+            const findingLabels = { granulomi_epitelioidi: 'Granulomi epitelioidi', neutrofili_epitelio: 'Neutrofili epitelio', neutrofili_lamina_propria: 'Neutrofili LP', ascessi_criptici: 'Ascessi criptici', plasmacellule_basale: 'Plasmacellule basale', infiltrato_cronico_lp: 'Infiltrato cronico LP', distorsione_architettura: 'Distorsione architettura', erosioni_ulcerazioni: 'Erosioni/ulcerazioni', metaplasia_paneth: 'Metaplasia Paneth', ulcerazione: 'Ulcerazione', fibrosi_sottomucosa: 'Fibrosi sottomucosa', displasia: 'Displasia', iperplasia_linfoide: 'Iperplasia linfoide', edema_lamina_propria: 'Edema LP', atrofia_villi: 'Atrofia villi', plasmacellule_aumentate: 'Plasmacellule aumentate' };
+            const findingOptions = { granulomi_epitelioidi: ['assente','presente','sospetti'], neutrofili_epitelio: ['assente','lieve','moderata','marcata'], neutrofili_lamina_propria: ['assente','lieve','moderata','marcata'], ascessi_criptici: ['assente','presente'], plasmacellule_basale: ['assente','presente'], infiltrato_cronico_lp: ['assente','lieve','moderata','marcata'], distorsione_architettura: ['assente','presente'], erosioni_ulcerazioni: ['assente','presente'], metaplasia_paneth: ['assente','presente'], ulcerazione: ['assente','presente'], fibrosi_sottomucosa: ['assente','lieve','moderata','marcata'], displasia: ['assente','indefinita','LGD','HGD'], iperplasia_linfoide: ['assente','presente'], edema_lamina_propria: ['assente','presente'], atrofia_villi: ['assente','lieve','moderata','marcata'], plasmacellule_aumentate: ['assente','presente'] };
             const findingKeys = isIleum ? ILEUM_FINDING_KEYS : COLON_FINDING_KEYS;
             return `<div class="bg-amber-50 rounded-lg p-6 mb-6 border-2 border-amber-400">
                 <h3 class="text-xl font-bold mb-4 flex items-center gap-2">✏️ Modifica: <span>${SITE_LABELS[spec.site] || spec.site}</span></h3>
@@ -1314,12 +1316,21 @@
             const cautionAlerts = (report.validations || []).filter(w => w.severity !== 'high');
             const contradittori = report.contradictoryNotes || [];
             const suspGranulomi = report.suspiciousGranulomas || [];
+            // v3.4.0 — caso salvato senza la voce "infiltrato cronico LP": Nancy 0/1 stimato col proxy
+            const nancyProxy = report.nancy && report.nancy.applicable ? report.nancy.proxyNote : null;
 
-            if (!mdtReasons && diagAlerts.length === 0 && cautionAlerts.length === 0 && contradittori.length === 0 && suspGranulomi.length === 0) {
+            if (!mdtReasons && diagAlerts.length === 0 && cautionAlerts.length === 0 && contradittori.length === 0 && suspGranulomi.length === 0 && !nancyProxy) {
                 return '';
             }
 
             let html = '<div class="space-y-3 mb-4 no-print">';
+
+            if (nancyProxy) {
+                html += `<div class="bg-yellow-50 border border-yellow-400 rounded-lg p-3">
+                    <p class="font-semibold text-yellow-800 text-sm">Nancy Index: grado 0/1 stimato su criteri surrogati</p>
+                    <p class="text-xs text-yellow-700 mt-1">${nancyProxy}</p>
+                </div>`;
+            }
 
             if (mdtReasons) {
                 html += `<div class="bg-red-100 border-2 border-red-500 rounded-lg p-4">
@@ -1807,7 +1818,7 @@
     </script>
 
     <div class="max-w-6xl mx-auto mt-8 text-xs text-gray-600 text-center p-4 bg-gray-100 rounded">
-        <p class="font-semibold mb-1">IBD Diagnostic Tool v3.3.0</p>
+        <p class="font-semibold mb-1">IBD Diagnostic Tool v3.4.0</p>
         <p class="mb-1">
             <strong>Novità:</strong> scoring live tab Campioni · toast non bloccanti al posto degli alert
         </p>

@@ -20,6 +20,32 @@
         // marcato come alterato ogni vecchio caso ricaricato.
         const fval = (findings, key) => (findings && findings[key]) || 'assente';
 
+        // v3.4.0 — Le cellule di Paneth nel colon destro sono fisiologiche: la descrizione lo
+        // diceva gia', ma scoring, topografia e giudizio di normalita' le contavano come
+        // metaplasia. Ora un solo predicato per tutti.
+        const RIGHT_COLON_PANETH = ['cieco', 'ascendente'];
+        const isPathologicPaneth = (specimen) =>
+            fval(specimen.findings, 'metaplasia_paneth') === 'presente' && !RIGHT_COLON_PANETH.includes(specimen.site);
+
+        // v3.4.0 — Infiltrato linfoplasmacellulare della lamina propria: item "infiltrato
+        // cronico" del Nancy (Marchal-Bressenot, Gut 2017) e criterio di cronicita'
+        // (aumento diffuso della cellularita' della lamina propria, ECCO-ESP 2013).
+        const CRONICO_LP_SIGNIFICATIVO = ['moderata', 'marcata'];
+
+        // v3.4.0 — Criteri istologici di cronicita' (ECCO-ESP 2013, Magro et al., J Crohns
+        // Colitis 2013): distorsione architetturale, plasmocitosi basale, metaplasia di Paneth
+        // fuori dal colon destro, aumento diffuso dell'infiltrato della lamina propria; nell'ileo
+        // alterazioni dell'architettura villosa e incremento plasmacellulare. Sono comuni a RCU
+        // e Crohn: dicono "colite cronica", non da che parte pende.
+        const hasChronicityFindings = (specimen) => {
+            const f = specimen.findings || {};
+            if (specimen.siteType === 'ileum') {
+                return fval(f, 'atrofia_villi') !== 'assente' || f.plasmacellule_aumentate === 'presente';
+            }
+            return f.distorsione_architettura === 'presente' || f.plasmacellule_basale === 'presente' ||
+                   isPathologicPaneth(specimen) || CRONICO_LP_SIGNIFICATIVO.includes(fval(f, 'infiltrato_cronico_lp'));
+        };
+
         const hasInflammatoryFindings = (specimen) => {
             const f = specimen.findings;
             if (specimen.siteType === 'ileum') {
@@ -35,7 +61,8 @@
                     f.neutrofili_epitelio !== 'assente' || fval(f,'neutrofili_lamina_propria') !== 'assente' ||
                     f.ascessi_criptici === 'presente' ||
                     f.plasmacellule_basale === 'presente' || f.distorsione_architettura === 'presente' ||
-                    f.metaplasia_paneth === 'presente' || f.ulcerazione === 'presente'
+                    isPathologicPaneth(specimen) || f.ulcerazione === 'presente' ||
+                    fval(f, 'infiltrato_cronico_lp') !== 'assente'
                 );
             }
         };
@@ -132,15 +159,25 @@
             if (hasUlceration) nancyScore = 4;
             else if (neutrophilSeverity === 'marcata' || neutrophilSeverity === 'moderata' || hasCryptAbscesses) nancyScore = 3;
             else if (neutrophilSeverity === 'lieve') nancyScore = 2;
-            else {
-                const hasChronicChanges = colonSpecimens.some(s =>
-                    s.findings.distorsione_architettura === 'presente' || s.findings.plasmacellule_basale === 'presente'
-                );
-                nancyScore = hasChronicChanges ? 1 : 0;
+            // v3.4.0 — Grado 1 vs 0: il Nancy (Marchal-Bressenot, Gut 2017; 3 item: ulcerazione,
+            // infiltrato acuto, infiltrato cronico) distingue sull'infiltrato cronico della lamina
+            // propria (moderato-marcato = 1; assente-lieve = 0). La distorsione architetturale
+            // non e' un item del Nancy: persiste in remissione e portava a grado 1 RCU guarite.
+            // Il proxy precedente resta solo per i casi salvati prima del campo dedicato.
+            const hasDedicatedField = colonSpecimens.some(s => s.findings && s.findings.infiltrato_cronico_lp !== undefined);
+            let proxyNote = null;
+            if (nancyScore === 0) {
+                if (hasDedicatedField) {
+                    nancyScore = colonSpecimens.some(s => CRONICO_LP_SIGNIFICATIVO.includes(fval(s.findings, 'infiltrato_cronico_lp'))) ? 1 : 0;
+                } else {
+                    nancyScore = colonSpecimens.some(s =>
+                        s.findings.distorsione_architettura === 'presente' || s.findings.plasmacellule_basale === 'presente') ? 1 : 0;
+                    proxyNote = 'Caso registrato senza la voce "infiltrato cronico della lamina propria": item del Nancy approssimato da plasmacellulosi basale e distorsione architetturale. Ricompilare la voce per un grado 0/1 attendibile.';
+                }
             }
             const interpretations = {
-                0: { label: 'Remissione completa', description: 'Assenza di attività e alterazioni croniche' },
-                1: { label: 'Remissione con alterazioni croniche', description: 'Alterazioni architetturali senza attività acuta' },
+                0: { label: 'Remissione completa', description: 'Assenza di attività acuta; infiltrato cronico assente o lieve' },
+                1: { label: 'Infiltrato cronico senza attività acuta', description: 'Infiltrato cronico della lamina propria moderato-marcato, senza neutrofili né ulcerazione' },
                 2: { label: 'Attività lieve', description: 'Infiltrato neutrofilo lieve senza ulcerazione' },
                 3: { label: 'Attività moderata', description: 'Infiltrato neutrofilo moderato-severo o ascessi criptici' },
                 4: { label: 'Attività severa con ulcerazione', description: 'Ulcerazione mucosa presente' }
@@ -150,10 +187,9 @@
                 interpretation: interpretations[nancyScore],
                 applicable: true,
                 warning: null,
-                // Nota metodologica esposta nel referto: l'item "infiltrato cronico" del Nancy
-                // (linfoplasmacellulare della lamina propria) non ha un campo dedicato in questa
-                // scheda ed e' approssimato da plasmacellulosi basale / distorsione architetturale.
-                proxyNote: 'Item "infiltrato cronico" approssimato da plasmacellulosi basale e distorsione architetturale (non raccolti come voce dedicata).',
+                // Nota metodologica: valorizzata solo se il grado 0/1 e' stato stimato col proxy
+                // dei casi legacy privi della voce dedicata.
+                proxyNote,
                 details: { hasUlceration, hasCryptAbscesses, neutrophilSeverity }
             };
         };
@@ -192,7 +228,8 @@
 
         const countAbnormalFindings = (st) => st.specimens.reduce((n, sp) =>
             n + Object.keys(sp.findings || {}).filter(k =>
-                k !== 'displasia' && fval(sp.findings, k) !== 'assente').length, 0);
+                k !== 'displasia' && fval(sp.findings, k) !== 'assente' &&
+                !(k === 'metaplasia_paneth' && !isPathologicPaneth(sp))).length, 0);
 
         const assessEvidence = (st, rawScores) => {
             const rawMax = Math.max(rawScores.crohn, rawScores.uc);
@@ -221,13 +258,23 @@
         };
 
         // ==================== SCORING ====================
+        // v3.4.0 — Ridefinita la contraddizione. Prima "granulomi + plasmocitosi basale o
+        // distorsione" e "skip lesions + cronicita'" valevano come contraddizione Crohn/RCU, ma
+        // distorsione e plasmocitosi basale sono criteri di cronicita' comuni a entrambe
+        // (ECCO-ESP 2013): una colite di Crohn con granulomi e cronicita' usciva IBDU, e una
+        // colite cronica discontinua (dato a favore del Crohn) idem. Ora la contraddizione e'
+        // fra un orientamento istologico RCU e reperti/distribuzione tipo Crohn: granulomi veri,
+        // skip lesions o retto risparmiato in paziente non trattato (la terapia puo' rendere
+        // discontinua la RCU e normalizzare il retto, ECCO-ESP 2013).
         const calculateIBDUScore = (st, rawScores, topoPattern) => {
             let ibduScore = 0;
             const hasGranulomas = st.specimens.some(s => s.findings.granulomi_epitelioidi === 'presente' && !s.mucinGranulomaLikely);
-            const hasUCPattern = st.specimens.some(s => s.findings.plasmacellule_basale === 'presente' || s.findings.distorsione_architettura === 'presente');
-            if (hasGranulomas && hasUCPattern) ibduScore += 60;
-            if (topoPattern.skipLesions && hasUCPattern) ibduScore += 50;
-            if (topoPattern.rectumSampled && !topoPattern.rectumInvolved && hasUCPattern) ibduScore += 40;
+            const hasChronicity = st.specimens.some(hasChronicityFindings);
+            const leansUC = rawScores.uc > rawScores.crohn;
+            const untreated = !(st.ibdNota && st.ibdNota.therapyOngoing);
+            if (leansUC && hasGranulomas) ibduScore += 60;
+            if (leansUC && hasChronicity && untreated && topoPattern.skipLesions) ibduScore += 50;
+            if (leansUC && hasChronicity && untreated && topoPattern.rectumSampled && !topoPattern.rectumInvolved) ibduScore += 50;
             if (Math.abs(rawScores.crohn - rawScores.uc) < 20 && rawScores.crohn > 30) ibduScore += 70;
             return ibduScore;
         };
@@ -267,7 +314,7 @@
                     if (f.ascessi_criptici === 'presente') { scores.uc += 30; scores.crohn += 15; }
                     if (f.plasmacellule_basale === 'presente') { scores.uc += 25; scores.crohn += 10; }
                     if (f.distorsione_architettura === 'presente') { scores.uc += 20; scores.crohn += 15; }
-                    if (f.metaplasia_paneth === 'presente') scores.uc += 15;
+                    if (isPathologicPaneth(specimen)) scores.uc += 15;
                     if (f.ulcerazione === 'presente') { scores.crohn += 15; scores.uc += 10; }
                     if (f.fibrosi_sottomucosa === 'marcata') { scores.crohn += 25; scores.uc += 10; }
                     else if (f.fibrosi_sottomucosa === 'moderata') { scores.crohn += 15; scores.uc += 5; }
@@ -290,8 +337,9 @@
             // E' quello che deve far scattare l'IBDU (contraddizione morfologica), non la
             // vicinanza fra due percentuali.
             const hasTrueGranulomas = st.specimens.some(x => x.findings.granulomi_epitelioidi === 'presente' && !x.mucinGranulomaLikely);
+            const hasChronicity = st.specimens.some(hasChronicityFindings);
             return { scores: normalizedScores, rawScores, ibduRaw: scores.ibdu, granulomaScore, granulomasDriven,
-                     hasTrueGranulomas, evidence: assessEvidence(st, rawScores), separation: assessSeparation(rawScores) };
+                     hasTrueGranulomas, hasChronicity, evidence: assessEvidence(st, rawScores), separation: assessSeparation(rawScores) };
         };
 
         // ==================== ETICHETTE QUALITATIVE ====================
@@ -344,28 +392,41 @@
             return f.granulomi_epitelioidi === 'assente' && f.neutrofili_epitelio === 'assente' &&
                    fval(f, 'neutrofili_lamina_propria') === 'assente' &&
                    f.ascessi_criptici === 'assente' && f.plasmacellule_basale === 'assente' &&
-                   f.distorsione_architettura === 'assente' && f.metaplasia_paneth === 'assente' &&
+                   f.distorsione_architettura === 'assente' && !isPathologicPaneth(s) &&
+                   fval(f, 'infiltrato_cronico_lp') === 'assente' &&
                    f.ulcerazione === 'assente' && f.fibrosi_sottomucosa === 'assente' &&
                    (!f.displasia || f.displasia === 'assente');
         });
 
         const interpretAltreColiti = (st) => {
             if (!hasAltreColitiFindings(st)) return null;
+            // v3.4.0 — "Architettura ghiandolare conservata" veniva scritto sempre, anche con
+            // distorsione registrata. La colite microscopica e' per definizione priva di
+            // distorsione architetturale: se c'e', lo si dice e il livello scende.
+            const distortion = st.specimens.some(s => s.siteType !== 'ileum' && s.findings.distorsione_architettura === 'presente');
+            const archText = distortion
+                ? 'Presente distorsione dell’architettura criptica, non tipica della colite microscopica.'
+                : 'Architettura ghiandolare conservata.';
+            const archNote = distortion
+                ? 'La distorsione architetturale è atipica per colite microscopica: considerare malattia infiammatoria cronica intestinale o altra colite cronica.'
+                : null;
             if (st.altreColiti.banda_collagene === 'ispessita' || st.altreColiti.banda_collagene === 'marcata') {
                 const bandaText = st.altreColiti.banda_collagene_um
                     ? `Banda collagene subepiteliale: ${st.altreColiti.banda_collagene_um}μm (v.n. <10μm)`
                     : `Banda collagene subepiteliale ${st.altreColiti.banda_collagene === 'marcata' ? 'marcatamente ispessita (>20μm)' : 'ispessita (≥10μm)'}`;
-                return { primary: 'Colite Collagenosica', level: st.altreColiti.banda_collagene === 'marcata' ? 'alta' : 'buona',
+                return { primary: 'Colite Collagenosica',
+                    level: distortion ? 'suggestivo' : st.altreColiti.banda_collagene === 'marcata' ? 'alta' : 'buona',
                     headline: 'Colite microscopica, tipo collagenosica',
-                    description: `${bandaText}. Architettura ghiandolare conservata.`, epistemicNote: null };
+                    description: `${bandaText}. ${archText}`, epistemicNote: archNote };
             }
             if (st.altreColiti.iel_aumentati === 'aumentati' || st.altreColiti.iel_aumentati === 'marcati') {
                 const ielText = st.altreColiti.iel_count
                     ? `Linfociti intraepiteliali: ${st.altreColiti.iel_count}/100 cellule epiteliali (v.n. <20)`
                     : `IEL ${st.altreColiti.iel_aumentati === 'marcati' ? 'marcatamente aumentati (>30/100)' : 'aumentati (≥20/100)'}`;
-                return { primary: 'Colite Linfocitica', level: st.altreColiti.iel_aumentati === 'marcati' ? 'alta' : 'buona',
+                return { primary: 'Colite Linfocitica',
+                    level: distortion ? 'suggestivo' : st.altreColiti.iel_aumentati === 'marcati' ? 'alta' : 'buona',
                     headline: 'Colite microscopica, tipo linfocitica',
-                    description: `${ielText}. Architettura ghiandolare conservata.`, epistemicNote: null };
+                    description: `${ielText}. ${archText}`, epistemicNote: archNote };
             }
             const ischemicFeatures = [st.altreColiti.atrofia_ischemica, st.altreColiti.membrane_ialine, st.altreColiti.emorragia_recente].filter(Boolean).length;
             if (ischemicFeatures >= 2) {
@@ -375,12 +436,14 @@
             }
             if (st.altreColiti.ulcere_diaframma) {
                 return { primary: 'Enteropatia da FANS', level: 'alta', headline: 'Enteropatia/Colite da FANS',
-                    description: 'Ulcere a diaframma presenti (patognomonico). Confermare anamnesi farmacologica.', epistemicNote: null };
+                    description: 'Ulcere a diaframma presenti (reperto altamente caratteristico, di regola documentato in sede macroscopica o endoscopica). Confermare anamnesi farmacologica.', epistemicNote: null };
             }
             if (st.altreColiti.apoptosi_cripte !== 'assente') {
-                return { primary: 'Possibile Colite da FANS', level: 'suggestivo',
-                    headline: 'Pattern suggestivo per colite da FANS',
-                    description: `Apoptosi cripte ${st.altreColiti.apoptosi_cripte}. Considerare eziologia farmacologica.`, epistemicNote: null };
+                // v3.4.0 — l'apoptosi criptica aumentata non e' specifica dei FANS.
+                return { primary: 'Apoptosi criptica aumentata', level: 'suggestivo',
+                    headline: 'Pattern con aumento dell’apoptosi criptica',
+                    description: `Apoptosi cripte ${st.altreColiti.apoptosi_cripte}. Considerare eziologia farmacologica (FANS, micofenolato, inibitori dei checkpoint immunitari, idelalisib), GVHD e infezioni (CMV).`,
+                    epistemicNote: 'Reperto non specifico: correlare con anamnesi farmacologica, stato immunitario e indagini virologiche.' };
             }
             if (st.altreColiti.pattern_superficiale && st.altreColiti.architettura_conservata) {
                 return { primary: 'Colite Infettiva', level: 'suggestivo',
@@ -392,6 +455,7 @@
 
         const interpretIBDPattern = (st, scoring) => {
             const { rawScores, ibduRaw, evidence, separation, hasTrueGranulomas } = scoring;
+            const hasChronicity = scoring.hasChronicity !== undefined ? scoring.hasChronicity : st.specimens.some(hasChronicityFindings);
             const result = { primary: null, level: null, headline: null, description: null, epistemicNote: null };
 
             if (!evidence.aboveFloor) {
@@ -399,6 +463,19 @@
                 result.headline = 'Pattern istologico aspecifico';
                 result.description = `Reperti morfologici insufficienti per orientamento diagnostico IBD (evidenza complessiva sotto la soglia minima: ${evidence.nFindings} reperto/i alterato/i su ${evidence.nSites} sede/i coinvolta/e).`;
                 result.epistemicNote = 'Campionamento inadeguato, fase precoce di malattia o alterazioni non specifiche. Un singolo reperto non consente di nominare un’entità.';
+                return result;
+            }
+
+            // v3.4.0 — Senza criteri di cronicita' non si nomina una IBD. Prima la sola attivita'
+            // (criptite, ascessi, neutrofili LP) bastava a raggiungere "RCU, alta" e l'intestazione
+            // scriveva comunque "colite cronica": una colite acuta autolimitante usciva come RCU.
+            // La distinzione fra colite acuta e IBD poggia sulle alterazioni di cronicita'
+            // (ECCO-ESP 2013), che possono mancare nelle primissime fasi di una IBD.
+            if (!hasChronicity && !hasTrueGranulomas) {
+                result.primary = 'Flogosi attiva senza cronicità'; result.level = 'insufficiente';
+                result.headline = 'Flogosi attiva senza alterazioni istologiche di cronicità';
+                result.description = 'Reperti di attività infiammatoria in assenza di distorsione architetturale, plasmocitosi basale e altri criteri di cronicità: il quadro istologico non consente un orientamento verso malattia infiammatoria cronica intestinale.';
+                result.epistemicNote = 'Diagnosi differenziale: colite infettiva acuta autolimitante, colite da farmaci, esordio di IBD (le alterazioni di cronicità possono mancare nelle prime settimane). Correlare con durata dei sintomi ed esami microbiologici; se i sintomi persistono, rivalutazione bioptica.';
                 return result;
             }
 
@@ -424,6 +501,9 @@
                 // Senza granulomi epitelioidi la biopsia mucosa non regge una conclusione
                 // "forte" per Crohn: la transmuralita' non e' valutabile su mucosa.
                 if (level === 'alta' && !hasTrueGranulomas) level = 'probabile';
+                // v3.4.0 — granulomi senza cronicita': DD infettiva/sarcoidosi (vedi
+                // validateClinicalLogic), quindi non oltre "suggestivo".
+                if (!hasChronicity) level = 'suggestivo';
                 result.primary = 'Malattia di Crohn';
                 if (level === 'alta') {
                     result.level = 'alta'; result.headline = 'Flogosi cronica con granulomi epitelioidi, quadro istologico compatibile con malattia di Crohn';
@@ -538,9 +618,13 @@
             if (displasiaFindings.length === 0) return null;
             const maxGrade = displasiaFindings.some(d => d.grade === 'HGD') ? 'HGD' :
                              displasiaFindings.some(d => d.grade === 'LGD') ? 'LGD' : 'IND';
+            // v3.4.0 — allineata a SCENIC (Laine et al., Gastroenterology 2015): la gestione
+            // dipende da visibilita' e resecabilita' endoscopica della lesione; la colectomia non
+            // e' l'indicazione di default dell'HGD. Conferma della displasia da parte di un
+            // secondo patologo esperto (ECCO-ESP 2013).
             let recommendation = '';
-            if (maxGrade === 'HGD') recommendation = 'HGD: Colectomia da considerare. Discussione multidisciplinare URGENTE.';
-            else if (maxGrade === 'LGD') recommendation = 'LGD: Sorveglianza endoscopica stretta (3-6 mesi). Valutare resezione endoscopica se lesione visibile.';
+            if (maxGrade === 'HGD') recommendation = 'HGD: conferma da parte di un secondo patologo esperto. Gestione in base alla visibilità della lesione (SCENIC 2015): lesione visibile asportata completamente per via endoscopica → sorveglianza endoscopica; displasia non visibile o lesione non resecabile → rivalutazione in cromoendoscopia presso centro esperto e discussione multidisciplinare (colectomia da considerare).';
+            else if (maxGrade === 'LGD') recommendation = 'LGD: conferma da parte di un secondo patologo esperto. Gestione in base alla visibilità della lesione (SCENIC 2015): lesione visibile asportata completamente per via endoscopica → sorveglianza endoscopica; displasia non visibile → rivalutazione in cromoendoscopia presso centro esperto.';
             else recommendation = 'IND: Rivalutazione con campionamento esteso. Considerare review con patologo esperto.';
             return { present: true, maxGrade, findings: displasiaFindings, recommendation, p53Aberrant: displasiaFindings.some(d => d.p53Support) };
         };
@@ -553,10 +637,19 @@
             // due verita' sulla stessa domanda, destinate a divergere. Ora il predicato e' unico.
             if (st.specimens.length === 0 || isMorphologicallyNormal(st)) return notes;
             const hasGranulomas = st.specimens.some(s => s.findings.granulomi_epitelioidi === 'presente');
-            const hasUCPattern = st.specimens.some(s => s.findings.plasmacellule_basale === 'presente' || s.findings.distorsione_architettura === 'presente');
-            if (hasGranulomas && hasUCPattern) {
-                notes.push({ type: 'CONTRADDITTORIO', title: 'Pattern contraddittorio: Granulomi + Cronicità tipo RCU',
-                    features: ['Granulomi epitelioidi (caratteristica Crohn)', 'Alterazioni croniche tipo RCU (plasmacellule basali, distorsione di architettura)'],
+            // v3.4.0 — la contraddizione e' fra orientamento RCU e reperti/distribuzione tipo
+            // Crohn (vedi calculateIBDUScore), non fra granulomi e cronicita'.
+            const hasTrueGran = st.specimens.some(s => s.findings.granulomi_epitelioidi === 'presente' && !s.mucinGranulomaLikely);
+            const leansUC = scoring.rawScores.uc > scoring.rawScores.crohn;
+            const untreated = !(st.ibdNota && st.ibdNota.therapyOngoing);
+            const topo = analyzeTopographicPattern(st);
+            const crohnFeatures = [];
+            if (hasTrueGran) crohnFeatures.push('Granulomi epitelioidi non in rapporto a rottura criptica');
+            if (untreated && scoring.hasChronicity && topo.skipLesions) crohnFeatures.push('Distribuzione discontinua (skip lesions) in paziente non in terapia');
+            if (untreated && scoring.hasChronicity && topo.rectumSampled && !topo.rectumInvolved) crohnFeatures.push('Retto campionato e risparmiato in paziente non in terapia');
+            if (leansUC && crohnFeatures.length) {
+                notes.push({ type: 'CONTRADDITTORIO', title: 'Pattern contraddittorio: orientamento RCU con reperti tipo Crohn',
+                    features: ['Reperti istologici orientativi per RCU', ...crohnFeatures],
                     interpretation: 'Scoring a fini DESCRITTIVI; affidabilità LIMITATA per features contraddittorie.',
                     suggestion: 'Pattern suggerisce IBDU con caratteristiche sovrapposte. Rivalutazione con follow-up clinico-istologico NECESSARIA.' });
             }
@@ -616,7 +709,6 @@
         // registrati diventano una descrizione morfologica: pattern (cronicita' / attivita'),
         // grado di attivita', reperti positivi. I negativi pertinenti (granulomi, displasia)
         // sono riassunti a livello di caso da describeCaseNegatives, per non ripeterli a ogni riga.
-        const RIGHT_COLON_PANETH = ['cieco', 'ascendente'];
         const joinIt = arr => arr.length <= 1 ? (arr[0] || '')
             : arr.slice(0, -1).join(', ') + (/^e/i.test(arr[arr.length - 1]) ? ' ed ' : ' e ') + arr[arr.length - 1];
 
@@ -664,6 +756,11 @@
             const chronic = [], activity = [], other = [];
             if (f.distorsione_architettura === 'presente') chronic.push('distorsione dell’architettura criptica');
             if (f.plasmacellule_basale === 'presente') chronic.push('plasmocitosi basale');
+            if (fval(f, 'infiltrato_cronico_lp') !== 'assente') {
+                // lieve = non criterio di cronicita' (Nancy 0): resta fra i reperti accessori.
+                const t = `infiltrato linfoplasmacellulare della lamina propria ${f.infiltrato_cronico_lp === 'lieve' ? 'lievemente aumentato' : `aumentato (${f.infiltrato_cronico_lp})`}`;
+                if (CRONICO_LP_SIGNIFICATIVO.includes(f.infiltrato_cronico_lp)) chronic.push(t); else other.push(t);
+            }
             if (f.metaplasia_paneth === 'presente') {
                 // Le cellule di Paneth sono fisiologiche nel colon destro: non sono metaplasia.
                 if (RIGHT_COLON_PANETH.includes(specimen.site)) other.push('cellule di Paneth (reperto fisiologico in questa sede)');
@@ -742,6 +839,7 @@
 
   var api = {
     fval: fval, hasInflammatoryFindings: hasInflammatoryFindings, isSpecimenActive: isSpecimenActive,
+    hasChronicityFindings: hasChronicityFindings, isPathologicPaneth: isPathologicPaneth,
     analyzeTopographicPattern: analyzeTopographicPattern,
     shouldShowNancy: shouldShowNancy, calculateNancyIndex: calculateNancyIndex,
     countAbnormalFindings: countAbnormalFindings, assessEvidence: assessEvidence,
