@@ -6,7 +6,6 @@ Sistema di scoring validato **(0-4)** per valutare l'attività istologica della 
 
 **Riferimenti**: 
 - **Validazione**: Marchal-Bressenot A et al. *Gut* 2017;66(1):43-49 (PMID: 26464414)
-- **Dati prognostici**: Battat R et al. *Clin Gastroenterol Hepatol* 2019;17(12):2371-2381 (PMID: 31128305)
 
 ---
 
@@ -34,15 +33,17 @@ Motivo: [Campioni ileali presenti / Granulomi / Pattern Crohn]
 
 ## 📊 Scoring System
 
-| Score | Interpretazione | Rischio Recidiva 1 anno* |
-|-------|-----------------|--------------------------|
-| **0** 🟢 | Remissione istologica completa | <15% |
-| **1** 🔵 | Infiltrato cronico senza attività acuta | ~20% |
-| **2** 🟡 | Attività lieve | 30-40% |
-| **3** 🟠 | Attività moderata | 45-55% |
-| **4** 🔴 | Attività severa con ulcerazione | >60% |
+| Score | Interpretazione | Definizione (Marchal-Bressenot 2017) |
+|-------|-----------------|--------------------------------------|
+| **0** 🟢 | Remissione istologica | Nessuna attività acuta; infiltrato cronico assente o lievemente aumentato |
+| **1** 🔵 | Infiltrato cronico senza attività acuta | Infiltrato cronico moderatamente o marcatamente aumentato, senza neutrofili |
+| **2** 🟡 | Attività lieve | Infiltrato acuto lieve |
+| **3** 🟠 | Attività moderata | Infiltrato acuto moderato-marcato |
+| **4** 🔴 | Attività severa con ulcerazione | Ulcerazione |
 
-*Battat R et al. 2019
+**Nancy 0 non equivale a mucosa normale**: tollera un lieve aumento dell'infiltrato cronico e non valuta l'architettura (una RCU con distorsione criptica residua può essere grado 0). Lo strumento non scrive "mucosa nella norma" se l'infiltrato cronico è registrato come lieve.
+
+*v3.4.0: rimossa la colonna "rischio di recidiva a 1 anno" attribuita a Battat et al. 2019: la citazione (PMID 31128305) non corrisponde a quel lavoro e le percentuali non hanno una fonte verificata.*
 
 ---
 
@@ -84,8 +85,6 @@ ALTRIMENTI → Nancy 0
 │                                     │
 │ Attività infiammatoria moderata     │
 │                                     │
-│ Prognosi (Battat 2019):            │
-│ Rischio recidiva 45-55% a 1 anno   │
 │                                     │
 │ Dettagli:                           │
 │ Ulcerazioni: No | Ascessi: Sì      │
@@ -160,7 +159,6 @@ ALTRIMENTI → Nancy 0
 
 **Output**:
 - ✅ Nancy **0** (Remissione completa)
-- Prognosi: Eccellente, rischio recidiva <15%
 
 ---
 
@@ -220,9 +218,7 @@ A: Nancy (0-4) è semplificato per uso clinico. Geboes (0-5.4) è più granulare
 
 1. **Marchal-Bressenot A** et al. Development and validation of Nancy histological index for UC. *Gut* 2017;66:43-49. **PMID: 26464414**
 
-2. **Battat R** et al. Histologic healing as therapeutic target in IBD. *Clin Gastroenterol Hepatol* 2019;17:2371-81. **PMID: 31128305**
-
-3. **Mosli MH** et al. Histologic scoring indices for UC. *Inflamm Bowel Dis* 2017;23:1108-19. **PMID: 28445246**
+2. **Mosli MH** et al. Histologic scoring indices for UC. *Inflamm Bowel Dis* 2017;23:1108-19. **PMID: 28445246**
 
 ---
 
@@ -248,7 +244,7 @@ A: Nancy (0-4) è semplificato per uso clinico. Geboes (0-5.4) è più granulare
 
 **Nancy Histological Index: 0-4 (5 livelli)**
 
-Validato: Marchal-Bressenot 2017 | Prognosi: Battat 2019
+Validato: Marchal-Bressenot 2017
 
 **v2.4.0: Solo colon, disabilitato automaticamente se ileo presente**
 

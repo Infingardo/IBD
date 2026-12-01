@@ -195,7 +195,11 @@ section('revisione indipendente v3.4.0: coerenza a valle del requisito di cronic
 
   // 4. infiltrato cronico LP lieve non coinvolge la sede
   check('LP lieve → sede non coinvolta', !E.hasInflammatoryFindings(coln('cieco', { infiltrato_cronico_lp:'lieve' })));
-  eq('LP lieve → mucosa nella norma', interpret(st([coln('retto', { infiltrato_cronico_lp:'lieve' }), coln('sigma', {})])).level, 'normale');
+  // Nancy 0 non e' mucosa normale: il lieve aumento registrato esclude "nella norma"
+  const lieve = interpret(st([coln('retto', { infiltrato_cronico_lp:'lieve' }), coln('sigma', {})]));
+  check('LP lieve → non "mucosa nella norma"', lieve.level !== 'normale' && !/nella norma/i.test(lieve.headline), lieve.headline);
+  eq('LP lieve isolato → aspecifico', lieve.level, 'insufficiente');
+  eq('LP lieve contato come reperto alterato', E.countAbnormalFindings(st([coln('retto', { infiltrato_cronico_lp:'lieve' })])), 1);
   const base = [coln('ascendente', {}), coln('trasverso', UC()), coln('sigma', UC()), coln('retto', UC())];
   eq('RCU florida con cieco "lieve" → stesso esito che con cieco muto',
     interpret(st([coln('cieco', { infiltrato_cronico_lp:'lieve' }), ...base])).primary,

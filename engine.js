@@ -231,9 +231,7 @@
         const countAbnormalFindings = (st) => st.specimens.reduce((n, sp) =>
             n + Object.keys(sp.findings || {}).filter(k =>
                 k !== 'displasia' && fval(sp.findings, k) !== 'assente' &&
-                !(k === 'metaplasia_paneth' && !isPathologicPaneth(sp)) &&
-                // infiltrato cronico LP lieve = "assente o lieve" del Nancy 0: non e' un reperto alterato
-                !(k === 'infiltrato_cronico_lp' && !CRONICO_LP_SIGNIFICATIVO.includes(fval(sp.findings, k)))).length, 0);
+                !(k === 'metaplasia_paneth' && !isPathologicPaneth(sp))).length, 0);
 
         const assessEvidence = (st, rawScores) => {
             const rawMax = Math.max(rawScores.crohn, rawScores.uc);
@@ -398,7 +396,8 @@
                    fval(f, 'neutrofili_lamina_propria') === 'assente' &&
                    f.ascessi_criptici === 'assente' && f.plasmacellule_basale === 'assente' &&
                    f.distorsione_architettura === 'assente' && !isPathologicPaneth(s) &&
-                   !CRONICO_LP_SIGNIFICATIVO.includes(fval(f, 'infiltrato_cronico_lp')) &&
+                   // v3.4.0 — anche il "lieve" esclude la normalita': Nancy 0 = remissione, non mucosa normale.
+                   fval(f, 'infiltrato_cronico_lp') === 'assente' &&
                    f.ulcerazione === 'assente' && f.fibrosi_sottomucosa === 'assente' &&
                    (!f.displasia || f.displasia === 'assente');
         });
