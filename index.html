@@ -1548,14 +1548,21 @@
                     } else {
                         t += `Colite cronica attiva di grado ${gradeLabel[maxGrade]}, pattern morfologico compatibile con eziologia infettiva.\n`;
                     }
-                } else if (report.diagnosiVeloce.selected === 'COLITE_COLLAGENA') {
+                } else if (report.diagnosiVeloce.selected === 'COLITE_COLLAGENA' || report.diagnosiVeloce.selected === 'COLITE_LINFOCITICA') {
+                    // v3.4.0 — "architettura conservata" solo se nessuna sede colica ha distorsione registrata
+                    const mcDistorsione = specimens.some(s => s.siteType !== 'ileum' && s.findings.distorsione_architettura === 'presente');
+                    const mcArch = mcDistorsione
+                        ? 'Presente distorsione dell’architettura criptica, non tipica della colite microscopica.'
+                        : 'Architettura ghiandolare conservata.';
+                    if (report.diagnosiVeloce.selected === 'COLITE_COLLAGENA') {
                     const val = altreColiti.banda_collagene_um;
                     const label = (val !== null && val !== undefined) ? `${val}μm` : '≥10μm';
-                    t += `Colite microscopica, tipo collagenosica. Banda collagene subepiteliale ispessita (${label}). Architettura ghiandolare conservata.\n`;
-                } else if (report.diagnosiVeloce.selected === 'COLITE_LINFOCITICA') {
+                    t += `Colite microscopica, tipo collagenosica. Banda collagene subepiteliale ispessita (${label}). ${mcArch}\n`;
+                    } else {
                     const val = altreColiti.iel_count;
                     const label = (val !== null && val !== undefined) ? `${val}/100 cellule epiteliali` : '≥20/100 cellule epiteliali';
-                    t += `Colite microscopica, tipo linfocitica. Linfociti intraepiteliali aumentati (${label}). Architettura ghiandolare conservata.\n`;
+                    t += `Colite microscopica, tipo linfocitica. Linfociti intraepiteliali aumentati (${label}). ${mcArch}\n`;
+                    }
                 } else {
                     t += `${report.diagnosiVeloce.testo}\n`;
                     const sediAttive = specimens.filter(s => isSpecimenActive(s)).map(s => SITE_LABELS[s.site] || s.site);

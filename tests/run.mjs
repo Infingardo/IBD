@@ -146,7 +146,7 @@ section('cronicita: senza criteri di cronicita non si nomina una IBD (v3.4.0)');
   check('DD con colite infettiva', /infettiva/i.test(r.epistemicNote || ''), r.epistemicNote);
 
   const ileoAcuto = interpret(st([ile({ erosioni_ulcerazioni:'presente', neutrofili_lamina_propria:'marcata', iperplasia_linfoide:'presente' })]));
-  check('ileite attiva senza cronicita → non Crohn', !/Crohn/.test(ileoAcuto.headline), ileoAcuto.headline);
+  eq('ileite attiva senza cronicita → esito "senza cronicita"', ileoAcuto.primary, 'Flogosi attiva senza cronicità');
 
   const granNoChron = interpret(st([col('sigma', { granulomi_epitelioidi:'presente', neutrofili_epitelio:'moderata' }),
     col('retto', { granulomi_epitelioidi:'presente', ascessi_criptici:'presente' })]));
@@ -160,6 +160,55 @@ section('cronicita: senza criteri di cronicita non si nomina una IBD (v3.4.0)');
   check('infiltrato cronico LP lieve ≠ criterio di cronicita', !E.hasChronicityFindings(col('sigma', { infiltrato_cronico_lp:'lieve' })));
   check('Paneth nel cieco ≠ criterio di cronicita', !E.hasChronicityFindings(col('cieco', { metaplasia_paneth:'presente' })));
   check('Paneth nel sigma = criterio di cronicita', E.hasChronicityFindings(col('sigma', { metaplasia_paneth:'presente' })));
+}
+
+section('revisione indipendente v3.4.0: coerenza a valle del requisito di cronicita');
+{
+  // campioni "nuovi" (con la voce infiltrato_cronico_lp compilata)
+  const coln = (site, f) => col(site, Object.assign({ infiltrato_cronico_lp:'assente' }, f));
+  const full = s => { const sc = E.calculateScoring(s); const interp = E.interpretScoringGraduated(s, sc);
+    const notes = E.detectContradictoryPatterns(s, sc);
+    const mdt = E.shouldFlagMDT({ scoring: sc, contradictoryNotes: notes, dysplasiaReport: E.generateDysplasiaReport(s), ihcData: s.ihcData });
+    return { sc, interp, notes, mdt }; };
+
+  // 1. caso bloccato dal gate: niente IBDU, note IBD o MDT
+  const g = full(st([ile({ erosioni_ulcerazioni:'presente', neutrofili_lamina_propria:'moderata' }),
+    coln('retto', { neutrofili_epitelio:'marcata', ascessi_criptici:'presente', ulcerazione:'presente' }),
+    coln('sigma', { neutrofili_epitelio:'moderata' })]));
+  eq('gate: headline senza IBD', g.interp.level, 'insufficiente');
+  eq('gate: punteggio IBDU azzerato', g.sc.ibduRaw, 0);
+  eq('gate: nessuna nota di orientamento IBD', g.notes.length, 0);
+  eq('gate: nessun flag MDT', g.mdt, null);
+
+  // 2. granulomi senza cronicita' con punteggi vicini: niente IBDU, Crohn al massimo suggestivo
+  const a = full(st([...['retto','sigma','discendente'].map(x => coln(x, { neutrofili_epitelio:'marcata', ascessi_criptici:'presente' })),
+    coln('trasverso', { granulomi_epitelioidi:'presente' })]));
+  check('granulomi senza cronicita → non IBDU', a.interp.primary !== 'IBDU', a.interp.primary);
+  eq('granulomi senza cronicita → suggestivo', a.interp.level, 'suggestivo');
+  check('granulomi senza cronicita → DD infettiva nella nota', /TBC/.test(a.interp.epistemicNote || ''), a.interp.epistemicNote);
+
+  // 3. avviso "granulomi SENZA alterazioni croniche" con lo stesso predicato del motore
+  const v = E.validateClinicalLogic(st([coln('sigma', { granulomi_epitelioidi:'presente', infiltrato_cronico_lp:'moderata' }),
+    coln('retto', { granulomi_epitelioidi:'presente', metaplasia_paneth:'presente' })]));
+  eq('infiltrato cronico LP / Paneth distali contano come cronicita nell\'avviso granulomi', v.filter(w => w.type === 'DIAGNOSTIC_ALERT').length, 0);
+  eq('granuloma davvero isolato → avviso', E.validateClinicalLogic(st([coln('sigma', { granulomi_epitelioidi:'presente' })])).length, 1);
+
+  // 4. infiltrato cronico LP lieve non coinvolge la sede
+  check('LP lieve → sede non coinvolta', !E.hasInflammatoryFindings(coln('cieco', { infiltrato_cronico_lp:'lieve' })));
+  eq('LP lieve → mucosa nella norma', interpret(st([coln('retto', { infiltrato_cronico_lp:'lieve' }), coln('sigma', {})])).level, 'normale');
+  const base = [coln('ascendente', {}), coln('trasverso', UC()), coln('sigma', UC()), coln('retto', UC())];
+  eq('RCU florida con cieco "lieve" → stesso esito che con cieco muto',
+    interpret(st([coln('cieco', { infiltrato_cronico_lp:'lieve' }), ...base])).primary,
+    interpret(st([coln('cieco', {}), ...base])).primary);
+
+  // 7-8. Nancy con campioni misti e senza colon
+  const rcuNota = { ibdNota: { enabled:true, diagnosiIniziale:'RCU', diagnosiAttuale:'RCU', therapyOngoing:false } };
+  const misto = nancyOf(st([col('retto', { distorsione_architettura:'presente', plasmacellule_basale:'presente' }), coln('sigma', {})], rcuNota));
+  eq('campioni misti: il legacy usa il proxy → grado 1', misto.score, 1);
+  check('campioni misti: nota proxy presente', !!misto.proxyNote, String(misto.proxyNote));
+  eq('nessun campione colico → nessuna nota proxy', nancyOf(st([ile({})], rcuNota)).proxyNote, null);
+
+  check('LGD: lesione non resecabile e MDT', /non resecabile/.test(E.generateDysplasiaReport(st([coln('sigma', { displasia:'LGD' })])).recommendation));
 }
 
 section('Paneth nel colon destro: fisiologiche ovunque nel motore (v3.4.0)');
