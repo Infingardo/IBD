@@ -296,6 +296,7 @@ section('altre coliti e IBD coesistono');
 
   const apo = interpret(st([col('sigma', {})], { altreColiti: Object.assign(st([]).altreColiti, { apoptosi_cripte:'presente' }) }));
   check('apoptosi criptica: DD oltre i FANS', /micofenolato/.test(apo.description) && /GVHD/.test(apo.description), apo.description);
+  check('apoptosi criptica: solo voci con fonte (no idelalisib/CMV)', !/idelalisib|CMV/.test(apo.description), apo.description);
 }
 
 section('displasia secondo SCENIC (v3.4.0)');

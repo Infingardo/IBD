@@ -451,10 +451,13 @@
                     description: 'Ulcere a diaframma presenti (reperto altamente caratteristico, di regola documentato in sede macroscopica o endoscopica). Confermare anamnesi farmacologica.', epistemicNote: null };
             }
             if (st.altreColiti.apoptosi_cripte !== 'assente') {
-                // v3.4.0 — l'apoptosi criptica aumentata non e' specifica dei FANS.
+                // v3.4.0 — l'apoptosi criptica aumentata non e' specifica dei FANS. DD da "News 2026 in
+                // GI" (notebook GI), sezioni CAR T-cell therapy- e Rituximab-associated enterocolitis,
+                // pp. 4-5: micofenolato, tacrolimus, inibitori dei checkpoint, CAR-T, rituximab, GVHD,
+                // processi infettivi. FANS: contenuto originale dello strumento.
                 return { primary: 'Apoptosi criptica aumentata', level: 'suggestivo',
                     headline: 'Pattern con aumento dell’apoptosi criptica',
-                    description: `Apoptosi cripte ${st.altreColiti.apoptosi_cripte}. Considerare eziologia farmacologica (FANS, micofenolato, inibitori dei checkpoint immunitari, idelalisib), GVHD e infezioni (CMV).`,
+                    description: `Apoptosi cripte ${st.altreColiti.apoptosi_cripte}. Diagnosi differenziale: danno da farmaci (FANS, micofenolato, tacrolimus, inibitori dei checkpoint immunitari, rituximab, terapia CAR-T), GVHD, processi infettivi.`,
                     epistemicNote: 'Reperto non specifico: correlare con anamnesi farmacologica, stato immunitario e indagini virologiche.' };
             }
             if (st.altreColiti.pattern_superficiale && st.altreColiti.architettura_conservata) {
@@ -649,11 +652,10 @@
                              displasiaFindings.some(d => d.grade === 'LGD') ? 'LGD' : 'IND';
             // v3.4.0 — allineata a SCENIC (Laine et al., Gastroenterology 2015): la gestione
             // dipende da visibilita' e resecabilita' endoscopica della lesione; la colectomia non
-            // e' l'indicazione di default dell'HGD. Conferma della displasia da parte di un
-            // secondo patologo esperto (ECCO-ESP 2013).
+            // e' l'indicazione di default dell'HGD.
             let recommendation = '';
-            if (maxGrade === 'HGD') recommendation = 'HGD: conferma da parte di un secondo patologo esperto. Gestione in base alla visibilità della lesione (SCENIC 2015): lesione visibile asportata completamente per via endoscopica → sorveglianza endoscopica; displasia non visibile o lesione non resecabile → rivalutazione in cromoendoscopia presso centro esperto e discussione multidisciplinare (colectomia da considerare).';
-            else if (maxGrade === 'LGD') recommendation = 'LGD: conferma da parte di un secondo patologo esperto. Gestione in base alla visibilità della lesione (SCENIC 2015): lesione visibile asportata completamente per via endoscopica → sorveglianza endoscopica; displasia non visibile o lesione non resecabile → rivalutazione in cromoendoscopia presso centro esperto e discussione multidisciplinare.';
+            if (maxGrade === 'HGD') recommendation = 'HGD: gestione in base alla visibilità della lesione (SCENIC 2015): lesione visibile asportata completamente per via endoscopica → sorveglianza endoscopica; displasia non visibile o lesione non resecabile → rivalutazione in cromoendoscopia presso centro esperto e discussione multidisciplinare (colectomia da considerare).';
+            else if (maxGrade === 'LGD') recommendation = 'LGD: gestione in base alla visibilità della lesione (SCENIC 2015): lesione visibile asportata completamente per via endoscopica → sorveglianza endoscopica; displasia non visibile o lesione non resecabile → rivalutazione in cromoendoscopia presso centro esperto e discussione multidisciplinare.';
             else recommendation = 'IND: Rivalutazione con campionamento esteso. Considerare review con patologo esperto.';
             return { present: true, maxGrade, findings: displasiaFindings, recommendation, p53Aberrant: displasiaFindings.some(d => d.p53Support) };
         };

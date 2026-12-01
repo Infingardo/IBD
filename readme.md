@@ -149,7 +149,7 @@ Fonti: ECCO-ESP 2013 (Magro et al., J Crohns Colitis 2013;7:827-51), Nancy Index
 - **[FIX] Paneth nel cieco e nell'ascendente fisiologiche ovunque nel motore**: non danno più punti RCU, non rendono la sede "coinvolta" nella topografia, non impediscono "mucosa nella norma".
 - **[FIX] Displasia secondo SCENIC 2015**: gestione per visibilità e resecabilità endoscopica della lesione; la colectomia non è più l'indicazione di default dell'HGD; eliminato l'intervallo fisso 3-6 mesi per la LGD.
 - **[FIX] Colite microscopica**: con distorsione registrata non si scrive più "architettura ghiandolare conservata"; il livello scende a *suggestivo* con nota di DD verso IBD.
-- Apoptosi criptica: DD estesa oltre i FANS (micofenolato, inibitori dei checkpoint, idelalisib, GVHD, CMV). Ulcere a diaframma: "altamente caratteristico" invece di "patognomonico".
+- Apoptosi criptica: DD estesa oltre i FANS (micofenolato, tacrolimus, inibitori dei checkpoint, rituximab, CAR-T, GVHD, processi infettivi; fonte: "News 2026 in GI", pp. 4-5). Ulcere a diaframma: "altamente caratteristico" invece di "patognomonico" (stenosi da FANS, rare, tenue distale).
 
 ### v3.2.0 (Settembre 2026) — *Forza dell'evidenza, Nancy, motore estratto e testato*
 
