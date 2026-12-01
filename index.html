@@ -1544,9 +1544,11 @@
                     const grades = specimens.map(s => gradeOrder[gradeAttivita(s)]);
                     const maxGrade = Math.max(...grades);
                     if (maxGrade === 0) {
-                        t += `Colite cronica inattiva, pattern morfologico compatibile con eziologia infettiva in fase di risoluzione.\n`;
+                        // v3.4.0 — mai "cronica" senza criteri di cronicita' (fonte: modello di referto
+                        // "A. Colite attiva focale senza cronicita'", notebook GI, doc. 003)
+                        t += `Colite priva di attività e di sicuri segni istologici di cronicità, pattern morfologico compatibile con eziologia infettiva in fase di risoluzione.\n`;
                     } else {
-                        t += `Colite cronica attiva di grado ${gradeLabel[maxGrade]}, pattern morfologico compatibile con eziologia infettiva.\n`;
+                        t += `Colite attiva (attività ${gradeLabel[maxGrade]}), priva allo stato attuale di sicuri segni istologici di cronicità, pattern morfologico compatibile con eziologia infettiva.\n`;
                     }
                 } else if (report.diagnosiVeloce.selected === 'COLITE_COLLAGENA' || report.diagnosiVeloce.selected === 'COLITE_LINFOCITICA') {
                     // v3.4.0 — "architettura conservata" solo se nessuna sede colica ha distorsione registrata
