@@ -139,6 +139,18 @@ NON VALIDATO CLINICAMENTE
 
 ## 📊 Changelog
 
+### v3.4.0 (Dicembre 2026) — *Cronicità, contraddizione IBDU, Nancy, displasia*
+
+Fonti: ECCO-ESP 2013 (Magro et al., J Crohns Colitis 2013;7:827-51), Nancy Index (Marchal-Bressenot et al., Gut 2017;66:43-49), SCENIC (Laine et al., Gastroenterology 2015;148:639-51).
+
+- **[FIX CRITICO] Senza criteri di cronicità non si nomina una IBD.** Criptite, ascessi e neutrofili in lamina propria su più sedi, senza distorsione né plasmocitosi basale, uscivano *"Colite cronica attiva, compatibile con RCU"* a confidenza **alta**: "cronica" era scritto fisso nell'intestazione. Ora l'esito è *"Flogosi attiva senza alterazioni istologiche di cronicità"*, con DD colite infettiva/da farmaci/esordio di IBD. Criteri di cronicità: distorsione, plasmocitosi basale, Paneth fuori dal colon destro, infiltrato cronico LP moderato-marcato; nell'ileo atrofia villosa e incremento plasmacellulare. La RCU richiede cronicità **colica**: colon con sola attività e cronicità solo ileale esce *"quadro non orientativo per rettocolite ulcerosa"*. Granulomi veri senza cronicità: Crohn al massimo *suggestivo*, con DD infettiva. Senza cronicità non scattano IBDU, note di orientamento IBD né flag MDT; l'avviso "granulomi senza alterazioni croniche" usa lo stesso predicato del motore.
+- **[FIX CRITICO] Crohn con granulomi e cronicità non esce più IBDU.** "Granulomi + plasmocitosi basale/distorsione" valeva come contraddizione, ma quei reperti sono criteri di cronicità comuni a RCU e Crohn. Ora la contraddizione è fra un **orientamento istologico RCU** e reperti/distribuzione tipo Crohn: granulomi veri, skip lesions o retto risparmiato **in paziente non in terapia**. Una colite cronica discontinua con retto risparmiato, prima refertata *"compatibile con RCU"*, ora esce IBDU.
+- **[FIX] Nancy Index: nuova voce "Infiltrato cronico LP"** (assente/lieve/moderata/marcata). Grado 1 = infiltrato cronico moderato-marcato senza attività acuta; la distorsione architetturale non è un item del Nancy e portava a grado 1 RCU in remissione. I campioni salvati senza la nuova voce usano ancora il proxy precedente (valutazione per campione), segnalato nel pannello alert. Un infiltrato cronico *lieve* (compatibile con Nancy 0) non è criterio di cronicità e non rende la sede coinvolta nella topografia, ma esclude "mucosa nella norma": Nancy 0 è remissione istologica, non mucosa normale. Rimossa dalla guida Nancy la citazione Battat 2019 (PMID errato) con le percentuali di recidiva prive di fonte verificata.
+- **[FIX] Paneth nel cieco e nell'ascendente fisiologiche ovunque nel motore**: non danno più punti RCU, non rendono la sede "coinvolta" nella topografia, non impediscono "mucosa nella norma".
+- **[FIX] Displasia secondo SCENIC 2015**: gestione per visibilità e resecabilità endoscopica della lesione; la colectomia non è più l'indicazione di default dell'HGD; eliminato l'intervallo fisso 3-6 mesi per la LGD.
+- **[FIX] Colite microscopica**: con distorsione registrata non si scrive più "architettura ghiandolare conservata"; il livello scende a *suggestivo* con nota di DD verso IBD.
+- Apoptosi criptica: DD estesa oltre i FANS (micofenolato, tacrolimus, inibitori dei checkpoint, rituximab, CAR-T, GVHD, processi infettivi; fonte: "News 2026 in GI", pp. 4-5). Ulcere a diaframma: "altamente caratteristico" invece di "patognomonico" (stenosi da FANS, rare, tenue distale).
+
 ### v3.2.0 (Settembre 2026) — *Forza dell'evidenza, Nancy, motore estratto e testato*
 
 Il motore diagnostico è stato estratto in **`engine.js`** (nessuna dipendenza dal DOM: riceve lo stato esplicito) e coperto da una suite eseguibile con `npm test`. La UI non cambia: `index.html` conserva wrapper con gli stessi nomi.

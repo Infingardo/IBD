@@ -6,7 +6,6 @@ Sistema di scoring validato **(0-4)** per valutare l'attività istologica della 
 
 **Riferimenti**: 
 - **Validazione**: Marchal-Bressenot A et al. *Gut* 2017;66(1):43-49 (PMID: 26464414)
-- **Dati prognostici**: Battat R et al. *Clin Gastroenterol Hepatol* 2019;17(12):2371-2381 (PMID: 31128305)
 
 ---
 
@@ -34,15 +33,23 @@ Motivo: [Campioni ileali presenti / Granulomi / Pattern Crohn]
 
 ## 📊 Scoring System
 
-| Score | Interpretazione | Rischio Recidiva 1 anno* |
-|-------|-----------------|--------------------------|
-| **0** 🟢 | Remissione istologica completa | <15% |
-| **1** 🔵 | Remissione con alterazioni croniche | ~20% |
-| **2** 🟡 | Attività lieve | 30-40% |
-| **3** 🟠 | Attività moderata | 45-55% |
-| **4** 🔴 | Attività severa con ulcerazione | >60% |
+| Score | Interpretazione | Definizione (Marchal-Bressenot 2017) |
+|-------|-----------------|--------------------------------------|
+| **0** 🟢 | Assenza di malattia istologica significativa | Nessuna ulcerazione né infiltrato acuto; infiltrato cronico assente o lievemente aumentato ("no or mild increase") |
+| **1** 🔵 | Infiltrato cronico senza infiltrato acuto | Infiltrato cronico moderatamente o marcatamente aumentato ("moderate or marked increase"), senza infiltrato acuto |
+| **2** 🟡 | Attività lieve | Infiltrato acuto (neutrofili) lieve |
+| **3** 🟠 | Attività moderata | Infiltrato acuto moderato o severo |
+| **4** 🔴 | Attività severa con ulcerazione | Ulcerazione ("visible epithelial injury and regeneration and/or fibrin and neutrophils and/or tissue granulation") |
 
-*Battat R et al. 2019
+**Fonte verificata sul PDF** (Marchal-Bressenot et al., Gut 2017;66:43-49, versione Online First 2015): algoritmo in **Figure 2**; definizioni degli item in **Table 1**; tabella dei punteggi in **Table 3**.
+- *Chronic inflammatory infiltrate* = quantità di linfociti e plasmacellule nel campione (0 no increase · 1 mild but unequivocal increase · 2 moderate · 3 marked).
+- *Acute inflammatory cell infiltrate* = presenza di neutrofili, graduata per **quantità** (none/mild/moderate/severe), **non per sede**: "Neutrophils in epithelium" e "Neutrophils in lamina propria" erano item candidati non selezionati, e nella Discussion gli autori osservano che definire l'infiltrato acuto in base alla sede dei neutrofili complica la valutazione. Una criptite lieve è quindi grado 2, non 3.
+- La plasmocitosi basale è stata testata e non migliorava l'indice; la distorsione architetturale non è fra gli item.
+- **Convenzione locale dello strumento** (non della fonte): gli ascessi criptici portano a grado 3.
+
+**Nancy 0 non equivale a mucosa normale**: tollera un lieve aumento dell'infiltrato cronico e non valuta l'architettura (una RCU con distorsione criptica residua può essere grado 0). Lo strumento non scrive "mucosa nella norma" se l'infiltrato cronico è registrato come lieve.
+
+*v3.4.0: rimossa la colonna "rischio di recidiva a 1 anno" attribuita a Battat et al. 2019: la citazione (PMID 31128305) non corrisponde a quel lavoro e le percentuali non hanno una fonte verificata.*
 
 ---
 
@@ -57,7 +64,7 @@ Nancy si calcola **automaticamente** dai reperti colon:
 | **Ulcerazioni** | Campo "ulcerazione" → Se presente → Nancy 4 |
 | **Neutrofili** | Worst case: neutrofili_epitelio, ascessi_criptici |
 | **Ascessi criptici** | Campo dedicato |
-| **Alterazioni croniche** | distorsione_architettura OR plasmacellule_basale |
+| **Infiltrato cronico LP** | Campo "infiltrato_cronico_lp": moderata/marcata → grado 1; assente/lieve → grado 0 (v3.4.0). Casi salvati senza il campo: proxy distorsione_architettura OR plasmacellule_basale, segnalato |
 
 ### Algoritmo
 
@@ -65,7 +72,8 @@ Nancy si calcola **automaticamente** dai reperti colon:
 SE (ulcerazioni presenti) → Nancy 4
 ALTRIMENTI SE (neutrofili moderati/severi OR ascessi) → Nancy 3
 ALTRIMENTI SE (neutrofili lievi) → Nancy 2
-ALTRIMENTI SE (alterazioni croniche) → Nancy 1
+ALTRIMENTI SE (infiltrato cronico LP moderato/marcato) → Nancy 1
+  (la distorsione architetturale NON è un item del Nancy)
 ALTRIMENTI → Nancy 0
 ```
 
@@ -83,8 +91,6 @@ ALTRIMENTI → Nancy 0
 │                                     │
 │ Attività infiammatoria moderata     │
 │                                     │
-│ Prognosi (Battat 2019):            │
-│ Rischio recidiva 45-55% a 1 anno   │
 │                                     │
 │ Dettagli:                           │
 │ Ulcerazioni: No | Ascessi: Sì      │
@@ -158,8 +164,7 @@ ALTRIMENTI → Nancy 0
 - Architettura: normale
 
 **Output**:
-- ✅ Nancy **0** (Remissione completa)
-- Prognosi: Eccellente, rischio recidiva <15%
+- ✅ Nancy **0** (Assenza di malattia istologica significativa)
 
 ---
 
@@ -219,9 +224,7 @@ A: Nancy (0-4) è semplificato per uso clinico. Geboes (0-5.4) è più granulare
 
 1. **Marchal-Bressenot A** et al. Development and validation of Nancy histological index for UC. *Gut* 2017;66:43-49. **PMID: 26464414**
 
-2. **Battat R** et al. Histologic healing as therapeutic target in IBD. *Clin Gastroenterol Hepatol* 2019;17:2371-81. **PMID: 31128305**
-
-3. **Mosli MH** et al. Histologic scoring indices for UC. *Inflamm Bowel Dis* 2017;23:1108-19. **PMID: 28445246**
+2. **Mosli MH** et al. Histologic scoring indices for UC. *Inflamm Bowel Dis* 2017;23:1108-19. **PMID: 28445246**
 
 ---
 
@@ -247,7 +250,7 @@ A: Nancy (0-4) è semplificato per uso clinico. Geboes (0-5.4) è più granulare
 
 **Nancy Histological Index: 0-4 (5 livelli)**
 
-Validato: Marchal-Bressenot 2017 | Prognosi: Battat 2019
+Validato: Marchal-Bressenot 2017
 
 **v2.4.0: Solo colon, disabilitato automaticamente se ileo presente**
 
