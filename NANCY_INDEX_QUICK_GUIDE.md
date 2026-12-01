@@ -35,11 +35,17 @@ Motivo: [Campioni ileali presenti / Granulomi / Pattern Crohn]
 
 | Score | Interpretazione | Definizione (Marchal-Bressenot 2017) |
 |-------|-----------------|--------------------------------------|
-| **0** 🟢 | Remissione istologica | Nessuna attività acuta; infiltrato cronico assente o lievemente aumentato |
-| **1** 🔵 | Infiltrato cronico senza attività acuta | Infiltrato cronico moderatamente o marcatamente aumentato, senza neutrofili |
-| **2** 🟡 | Attività lieve | Infiltrato acuto lieve |
-| **3** 🟠 | Attività moderata | Infiltrato acuto moderato-marcato |
-| **4** 🔴 | Attività severa con ulcerazione | Ulcerazione |
+| **0** 🟢 | Assenza di malattia istologica significativa | Nessuna ulcerazione né infiltrato acuto; infiltrato cronico assente o lievemente aumentato ("no or mild increase") |
+| **1** 🔵 | Infiltrato cronico senza infiltrato acuto | Infiltrato cronico moderatamente o marcatamente aumentato ("moderate or marked increase"), senza infiltrato acuto |
+| **2** 🟡 | Attività lieve | Infiltrato acuto (neutrofili) lieve |
+| **3** 🟠 | Attività moderata | Infiltrato acuto moderato o severo |
+| **4** 🔴 | Attività severa con ulcerazione | Ulcerazione ("visible epithelial injury and regeneration and/or fibrin and neutrophils and/or tissue granulation") |
+
+**Fonte verificata sul PDF** (Marchal-Bressenot et al., Gut 2017;66:43-49, versione Online First 2015): algoritmo in **Figure 2**; definizioni degli item in **Table 1**; tabella dei punteggi in **Table 3**.
+- *Chronic inflammatory infiltrate* = quantità di linfociti e plasmacellule nel campione (0 no increase · 1 mild but unequivocal increase · 2 moderate · 3 marked).
+- *Acute inflammatory cell infiltrate* = presenza di neutrofili, graduata per **quantità** (none/mild/moderate/severe), **non per sede**: "Neutrophils in epithelium" e "Neutrophils in lamina propria" erano item candidati non selezionati, e nella Discussion gli autori osservano che definire l'infiltrato acuto in base alla sede dei neutrofili complica la valutazione. Una criptite lieve è quindi grado 2, non 3.
+- La plasmocitosi basale è stata testata e non migliorava l'indice; la distorsione architetturale non è fra gli item.
+- **Convenzione locale dello strumento** (non della fonte): gli ascessi criptici portano a grado 3.
 
 **Nancy 0 non equivale a mucosa normale**: tollera un lieve aumento dell'infiltrato cronico e non valuta l'architettura (una RCU con distorsione criptica residua può essere grado 0). Lo strumento non scrive "mucosa nella norma" se l'infiltrato cronico è registrato come lieve.
 
@@ -158,7 +164,7 @@ ALTRIMENTI → Nancy 0
 - Architettura: normale
 
 **Output**:
-- ✅ Nancy **0** (Remissione completa)
+- ✅ Nancy **0** (Assenza di malattia istologica significativa)
 
 ---
 

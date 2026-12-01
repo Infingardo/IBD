@@ -148,11 +148,18 @@
                 // v3.2.0 — l'item "infiltrato acuto" del Nancy considera i neutrofili sia
                 // nell'epitelio sia nella lamina propria: prima veniva letto solo il campo
                 // epiteliale, cioe' meta' dell'item.
+                // v3.4.0 — verificato sul testo (Marchal-Bressenot, Gut 2017, Table 1 e Discussion):
+                // "Acute inflammatory cell infiltrate" e' graduato per QUANTITA' (none/mild/moderate/
+                // severe), non per sede; "Neutrophils in epithelium" e "Neutrophils in lamina propria"
+                // erano item candidati NON selezionati, e gli autori scrivono che definire l'infiltrato
+                // acuto per sede dei neutrofili complica la valutazione. Quindi: grado massimo fra i
+                // due campi, nessuna regola "intraepiteliale = grado 3".
                 [specimen.findings.neutrofili_epitelio, fval(specimen.findings,'neutrofili_lamina_propria')].forEach(neutLevel => {
                     if (neutRank[neutLevel] > neutRank[neutrophilSeverity]) neutrophilSeverity = neutLevel;
                 });
             });
             // v3.2.0 — gli ascessi criptici sono attivita' per definizione e contano da soli.
+            // Convenzione LOCALE (ascessi -> grado 3): il Nancy non ha un item per gli ascessi.
             // Prima erano subordinati alla presenza di neutrofili intraepiteliali
             // (`hasCryptAbscesses && neutrophilSeverity !== 'assente'`), per cui un retto con
             // ascessi criptici e campo neutrofili non compilato usciva come "remissione completa".
@@ -178,10 +185,11 @@
                 }
             }
             const interpretations = {
-                0: { label: 'Remissione completa', description: 'Assenza di attività acuta; infiltrato cronico assente o lieve' },
-                1: { label: 'Infiltrato cronico senza attività acuta', description: 'Infiltrato cronico della lamina propria moderato-marcato, senza neutrofili né ulcerazione' },
+                // Etichette dei gradi come in Marchal-Bressenot, Gut 2017, Figure 2.
+                0: { label: 'Assenza di malattia istologica significativa', description: 'Nessuna ulcerazione né infiltrato acuto; infiltrato cronico assente o lievemente aumentato' },
+                1: { label: 'Infiltrato cronico senza infiltrato acuto', description: 'Infiltrato cronico (linfociti e plasmacellule) moderatamente o marcatamente aumentato, senza neutrofili né ulcerazione' },
                 2: { label: 'Attività lieve', description: 'Infiltrato neutrofilo lieve senza ulcerazione' },
-                3: { label: 'Attività moderata', description: 'Infiltrato neutrofilo moderato-severo o ascessi criptici' },
+                3: { label: 'Attività moderata', description: 'Infiltrato acuto moderato-severo (ascessi criptici: convenzione locale)' },
                 4: { label: 'Attività severa con ulcerazione', description: 'Ulcerazione mucosa presente' }
             };
             return {

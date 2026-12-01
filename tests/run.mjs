@@ -240,6 +240,10 @@ section('Nancy Index');
   eq('sola distorsione, infiltrato cronico assente → grado 0 (distorsione non e item Nancy)',
     n({ distorsione_architettura:'presente', infiltrato_cronico_lp:'assente' }).score, 0);
   eq('mucosa muta (campo compilato) → grado 0', n({ infiltrato_cronico_lp:'assente' }).score, 0);
+  // Marchal-Bressenot, Gut 2017, Fig. 2: etichette dei gradi; acuto graduato per quantita', non per sede
+  eq('grado 0: etichetta della fonte', n({ infiltrato_cronico_lp:'assente' }).interpretation.label, 'Assenza di malattia istologica significativa');
+  eq('criptite lieve → grado 2 (non 3: la sede non conta)', n({ neutrofili_epitelio:'lieve', infiltrato_cronico_lp:'moderata' }).score, 2);
+  eq('neutrofili LP moderati senza criptite → grado 3', n({ neutrofili_lamina_propria:'moderata', infiltrato_cronico_lp:'moderata' }).score, 3);
   eq('campo compilato → nessuna nota proxy', n({ infiltrato_cronico_lp:'assente' }).proxyNote, null);
   eq('attivita lieve resta grado 2 anche con infiltrato cronico', n({ neutrofili_epitelio:'lieve', infiltrato_cronico_lp:'marcata' }).score, 2);
   // casi legacy (C() non ha il nuovo campo): resta il proxy, dichiarato
